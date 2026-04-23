@@ -1,0 +1,27 @@
+sportscore (Python client)
+Copyright (c) 2026 SportScore
+
+This software (the "sportscore" Python client library) is licensed under the
+MIT License — see the LICENSE file.
+
+-----------------------------------------------------------------------------
+Note on the remote SportScore API
+-----------------------------------------------------------------------------
+
+The MIT license in LICENSE covers THIS software only (the Python client code).
+
+The remote SportScore API this client talks to is a separate service and is
+governed by the SportScore API Terms of Use:
+
+    https://sportscore.com/developers/terms/
+
+On the free tier those terms require a visible "Powered by SportScore"
+dofollow backlink on any page or surface that renders data returned from the
+API. Every response from this client includes the upstream attribution line
+so you can surface it back to your users — please leave it in place unless
+you hold a commercial / white-label agreement that removes the requirement.
+
+Attribution badges you can drop into your project:
+    https://sportscore.com/developers/#badges
+
+Commercial / white-label use: api@sportscore.com

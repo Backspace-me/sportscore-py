@@ -1,0 +1,83 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sportscore"
+version = "0.1.0"
+description = "Python client for the free SportScore sports-data API (football, basketball, cricket, tennis)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [
+  { name = "SportScore", email = "api@sportscore.com" },
+]
+keywords = [
+  "sports", "football", "soccer", "basketball", "cricket", "tennis",
+  "live-scores", "standings", "api", "sportscore",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet :: WWW/HTTP",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = [
+  "httpx>=0.25",
+]
+
+[project.urls]
+Homepage = "https://sportscore.com/developers/"
+Documentation = "https://sportscore.com/developers/api/"
+"API Spec" = "https://sportscore.com/developers/openapi.yaml"
+Repository = "https://github.com/Backspace-me/sportscore-py"
+"Bug Tracker" = "https://github.com/Backspace-me/sportscore-py/issues"
+"Attribution Badges" = "https://sportscore.com/developers/#badges"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.4",
+  "pytest-asyncio>=0.23",
+  "respx>=0.20",
+  "ruff>=0.4",
+  "mypy>=1.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sportscore"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/sportscore",
+  "README.md",
+  "LICENSE",
+  "NOTICE",
+  "CHANGELOG.md",
+  "pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.9"
+strict = true
