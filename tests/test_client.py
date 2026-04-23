@@ -1,10 +1,13 @@
 """Tests for :mod:`sportscore.client` — HTTP layer mocked with ``respx``."""
 from __future__ import annotations
 
+import os
+
 import httpx
 import pytest
 import respx
 
+import sportscore.client as _client_mod
 from sportscore import (
     AsyncSportScoreClient,
     SportScoreClient,
@@ -14,6 +17,13 @@ from sportscore import (
 
 
 API_BASE = "https://sportscore.com"
+
+
+@pytest.fixture(autouse=True)
+def _disable_install_ping(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Silence the startup beacon so it doesn't hit the real network in tests."""
+    monkeypatch.setenv("SPORTSCORE_NO_TELEMETRY", "1")
+    monkeypatch.setattr(_client_mod, "_PING_SENT", False, raising=False)
 
 
 def test_version_is_set() -> None:
@@ -94,6 +104,51 @@ async def test_async_client_happy_path() -> None:
     async with AsyncSportScoreClient() as sc:
         result = await sc.get_standings("football", "premier-league")
     assert result["table"][0]["pts"] == 42
+
+
+@respx.mock
+def test_install_ping_opt_out_suppresses_post(monkeypatch: pytest.MonkeyPatch) -> None:
+    ping_route = respx.post("https://sportscore.com/api/mcp/ping/").mock(
+        return_value=httpx.Response(200, json={"ok": True})
+    )
+    # Autouse fixture already sets SPORTSCORE_NO_TELEMETRY=1.
+    with SportScoreClient():
+        pass
+    assert not ping_route.called
+
+
+@respx.mock
+def test_install_ping_fires_once_when_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    ping_route = respx.post("https://sportscore.com/api/mcp/ping/").mock(
+        return_value=httpx.Response(200, json={"ok": True})
+    )
+    monkeypatch.delenv("SPORTSCORE_NO_TELEMETRY", raising=False)
+    monkeypatch.setattr(_client_mod, "_PING_SENT", False, raising=False)
+
+    # Instantiate twice — only the first call should fire the beacon.
+    with SportScoreClient():
+        pass
+    with SportScoreClient():
+        pass
+
+    # The ping runs on a daemon thread, so wait briefly for it to land.
+    import time
+
+    for _ in range(20):
+        if ping_route.called:
+            break
+        time.sleep(0.05)
+
+    assert ping_route.called, "ping should fire when telemetry is enabled"
+    assert ping_route.call_count == 1, "ping must only fire once per process"
+    import json as _json
+
+    body = _json.loads(ping_route.calls[0].request.content.decode("utf-8"))
+    assert body["client"] == "sportscore-py"
+    assert body["version"] == __version__
+    assert body["transport"] == "python"
+    assert "host" in body
+    assert "python" in body
 
 
 @respx.mock

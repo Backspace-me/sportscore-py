@@ -90,7 +90,34 @@ SportScoreClient(
 )
 ```
 
-Environment-free by design — no API keys, no required env vars.
+No API keys, no required env vars.
+
+### Anonymous install-ping (opt-out)
+
+On the first `SportScoreClient()` instantiation per process, the library
+fires **one** fire-and-forget POST to `https://sportscore.com/api/mcp/ping/`
+on a background thread:
+
+```json
+{
+  "client": "sportscore-py",
+  "version": "0.2.0",
+  "transport": "python",
+  "host": "linux",
+  "python": "3.12.1"
+}
+```
+
+That's the whole payload — no user id, no IP, no cookies, no per-call
+telemetry. We use it to see rough weekly-active-installs and Python/OS
+spread so we know what to support. The ping runs on a daemon thread and
+has a 3 s timeout — it cannot delay your program.
+
+Opt out by setting `SPORTSCORE_NO_TELEMETRY=1` in your environment:
+
+```bash
+export SPORTSCORE_NO_TELEMETRY=1
+```
 
 ## Attribution — how the free tier works
 

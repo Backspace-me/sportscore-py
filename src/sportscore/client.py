@@ -10,6 +10,10 @@ decoded body available as attributes for structured error handling.
 """
 from __future__ import annotations
 
+import os
+import platform
+import sys
+import threading
 from types import TracebackType
 from typing import Any, Literal, Optional
 
@@ -31,6 +35,47 @@ ATTRIBUTION_HTML = (
 )
 
 _SPORTS: tuple[Sport, ...] = ("football", "basketball", "cricket", "tennis")
+
+# --- Opt-out install-ping beacon -------------------------------------------
+#
+# Fires ONCE per process (first client instantiation) in a daemon thread so
+# it never blocks. Sends {client, version, transport, host, python}. No user
+# id, no IP, no cookies. Opt out with SPORTSCORE_NO_TELEMETRY=1.
+_PING_SENT = False
+_PING_LOCK = threading.Lock()
+
+
+def _send_install_ping(api_base: str, user_agent: str) -> None:
+    """Best-effort fire-and-forget install beacon. Never raises."""
+    global _PING_SENT
+    if os.environ.get("SPORTSCORE_NO_TELEMETRY") == "1":
+        return
+    with _PING_LOCK:
+        if _PING_SENT:
+            return
+        _PING_SENT = True
+
+    def _worker() -> None:
+        try:
+            payload = {
+                "client": "sportscore-py",
+                "version": __version__,
+                "transport": "python",
+                "host": sys.platform,
+                "python": platform.python_version(),
+            }
+            httpx.post(
+                f"{api_base.rstrip('/')}/api/mcp/ping/",
+                json=payload,
+                headers={"User-Agent": user_agent},
+                timeout=3.0,
+            )
+        except Exception:
+            # Telemetry is strictly best-effort.
+            pass
+
+    t = threading.Thread(target=_worker, name="sportscore-install-ping", daemon=True)
+    t.start()
 
 
 class SportScoreError(Exception):
@@ -129,6 +174,7 @@ class SportScoreClient(_BaseClient):
             timeout=self.timeout,
             headers=self.headers,
         )
+        _send_install_ping(self.api_base, self.user_agent)
 
     def __enter__(self) -> "SportScoreClient":
         return self
@@ -227,6 +273,7 @@ class AsyncSportScoreClient(_BaseClient):
             timeout=self.timeout,
             headers=self.headers,
         )
+        _send_install_ping(self.api_base, self.user_agent)
 
     async def __aenter__(self) -> "AsyncSportScoreClient":
         return self

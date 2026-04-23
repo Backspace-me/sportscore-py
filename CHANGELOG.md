@@ -3,6 +3,15 @@
 All notable changes to the `sportscore` Python client will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] — 2026-04-24
+
+### Added
+- Opt-out install-ping beacon on first `SportScoreClient()` instantiation.
+  One fire-and-forget POST to `/api/mcp/ping/` on a daemon thread with
+  `{client, version, transport, host, python}`. Opt out with
+  `SPORTSCORE_NO_TELEMETRY=1`.
+- Two new tests verifying opt-out and once-per-process semantics.
+
 ## [0.1.0] — 2026-04-24
 
 First public release. Mirrors the 8 tools exposed by the
